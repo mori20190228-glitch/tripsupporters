@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="GIPS 2.0 기반 글로벌 지능형 한국 여행 추천 및 견적 시스템">
+  <title>GIPS 2.0 | Trip Supporters</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --blue: #3466ff;
+      --blue-dark: #1741d6;
+      --mint: #00b8a9;
+      --red: #e60028;
+      --ink: #111827;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --soft: #f6f8fb;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Pretendard, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: #fff;
+      word-break: keep-all;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    img { display: block; max-width: 100%; }
+
+    .page-shell { width: min(100% - 32px, 1440px); margin-inline: auto; }
+    .section-space { margin-top: clamp(72px, 8vw, 128px); }
+    .eyebrow { color: var(--blue); font-size: 11px; font-weight: 900; letter-spacing: .16em; text-transform: uppercase; }
+    .glass { background: rgba(255,255,255,.86); backdrop-filter: blur(20px); }
+    .focus-ring:focus-visible { outline: 3px solid rgba(52,102,255,.35); outline-offset: 3px; }
+
+    .site-header {
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 1000;
+      border-bottom: 1px solid rgba(229,231,235,.9);
+      transition: background .25s ease, box-shadow .25s ease, padding .25s ease;
+    }
+    .site-header.is-scrolled { background: rgba(255,255,255,.95); box-shadow: 0 14px 40px rgba(15,23,42,.08); }
+    .nav-link { font-size: 15px; font-weight: 900; letter-spacing: .02em; color: #1f2937; }
+    .nav-link:hover { color: var(--blue); }
+
+    .hero {
+      min-height: 760px;
+      height: 92vh;
+      position: relative;
+      overflow: hidden;
+      background:
+        linear-gradient(120deg, rgba(6,15,31,.72), rgba(19,44,92,.38)),
+        url("https://images.unsplash.com/photo-1538485399081-7c8ed9f465d6?auto=format&fit=crop&w=2200&q=85") center/cover;
+      display: grid;
+      place-items: center;
+      padding: 120px 16px 96px;
+    }
+    .hero iframe {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100vw, 177.78vh);
+      height: max(56.25vw, 100vh);
+      transform: translate(-50%, -50%);
+      opacity: .42;
+      pointer-events: none;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,.18), rgba(0,0,0,.45));
+    }
+    .hero-content { position: relative; z-index: 1; width: min(100%, 960px); color: white; text-align: center; }
+    .hero-title { font-size: clamp(52px, 9vw, 118px); line-height: .95; font-weight: 900; letter-spacing: 0; }
+    .hero-copy { max-width: 720px; margin: 24px auto 0; color: rgba(255,255,255,.82); font-weight: 700; line-height: 1.7; }
+
+    .search-bar {
+      margin: 42px auto 0;
+      width: min(100%, 820px);
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 14px;
+      padding: 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.96);
+      box-shadow: 0 28px 70px rgba(0,0,0,.25);
+    }
+    .search-bar input { min-width: 0; border: 0; outline: 0; background: transparent; color: #111827; font-weight: 800; }
+    .search-button { border: 0; border-radius: 999px; padding: 16px 28px; color: white; background: var(--blue); font-weight: 900; }
+    .search-button:hover { background: var(--blue-dark); }
+
+    .command-panel {
+      margin-top: -88px;
+      position: relative;
+      z-index: 10;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background: white;
+      box-shadow: 0 30px 80px rgba(15,23,42,.14);
+      overflow: hidden;
+    }
+    .panel-top { display: flex; justify-content: space-between; gap: 20px; align-items: center; padding: clamp(24px, 4vw, 44px); }
+    .panel-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px;
+      padding: 0 clamp(24px, 4vw, 44px) clamp(24px, 4vw, 44px);
+    }
+    .field {
+      min-height: 98px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 18px;
+      background: #fff;
+    }
+    .field label { display: block; color: var(--muted); font-size: 11px; font-weight: 900; letter-spacing: .13em; text-transform: uppercase; margin-bottom: 10px; }
+    .field input, .field select { width: 100%; border: 0; outline: 0; background: transparent; font-size: 19px; font-weight: 900; color: #111827; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .chip input { position: absolute; opacity: 0; pointer-events: none; }
+    .chip span {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 10px 14px;
+      color: #6b7280;
+      font-size: 14px;
+      font-weight: 800;
+      transition: .2s ease;
+    }
+    .chip input:checked + span { color: white; background: var(--blue); border-color: var(--blue); }
+    .cta-row { display: flex; gap: 16px; align-items: center; border-top: 1px solid var(--line); padding: 24px clamp(24px, 4vw, 44px); background: #fbfcff; }
+    .trend-input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 18px; background: white; padding: 16px 18px; font-weight: 800; color: #4b5563; }
+    .primary-cta {
+      border: 0;
+      border-radius: 18px;
+      background: var(--blue);
+      color: white;
+      padding: 17px 24px;
+      font-weight: 900;
+      box-shadow: 0 18px 32px rgba(52,102,255,.28);
+      white-space: nowrap;
+    }
+
+    .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: white;
+      overflow: hidden;
+      box-shadow: 0 16px 40px rgba(15,23,42,.05);
+      transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+    }
+    .card:hover { transform: translateY(-6px); box-shadow: 0 24px 60px rgba(15,23,42,.11); border-color: rgba(52,102,255,.35); }
+    .rank { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: #eef2ff; color: var(--blue); font-size: 13px; font-weight: 900; }
+    .rank.top { background: var(--blue); color: white; }
+    .rank-list li { display: flex; justify-content: space-between; gap: 16px; align-items: center; font-weight: 800; }
+
+    .section-head { display: flex; justify-content: space-between; gap: 20px; align-items: end; margin-bottom: 24px; }
+    .section-title { font-size: clamp(28px, 4vw, 48px); line-height: 1.08; font-weight: 900; letter-spacing: 0; }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 10px; }
+    .filter-pills button {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: white;
+      padding: 10px 14px;
+      color: #374151;
+      font-size: 13px;
+      font-weight: 900;
+    }
+    .filter-pills .active { background: var(--blue); color: white; border-color: var(--blue); }
+
+    .map-stage {
+      min-height: 610px;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      overflow: hidden;
+      position: relative;
+      background:
+        linear-gradient(135deg, rgba(52,102,255,.08), rgba(0,184,169,.07)),
+        url("https://images.unsplash.com/photo-1578643195134-25b5cb05d2ab?auto=format&fit=crop&w=1800&q=80") center/cover;
+    }
+    .map-stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,.52);
+      backdrop-filter: saturate(.75);
+    }
+    .map-label {
+      position: absolute;
+      z-index: 2;
+      left: 24px;
+      top: 24px;
+      width: min(360px, calc(100% - 48px));
+      border-radius: 22px;
+      background: rgba(255,255,255,.9);
+      padding: 22px;
+      box-shadow: 0 18px 50px rgba(15,23,42,.12);
+    }
+    .pin {
+      position: absolute;
+      z-index: 3;
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border: 3px solid white;
+      border-radius: 50%;
+      color: white;
+      box-shadow: 0 16px 28px rgba(15,23,42,.22);
+      transition: transform .2s ease;
+    }
+    .pin:hover { transform: translateY(-4px) scale(1.04); }
+    .pin-card {
+      position: absolute;
+      z-index: 4;
+      width: 260px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: white;
+      padding: 18px;
+      box-shadow: 0 24px 60px rgba(15,23,42,.2);
+      display: none;
+    }
+    .pin-card.is-open { display: block; animation: rise .18s ease-out; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .store-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 22px; }
+    .store-item { display: grid; justify-items: center; gap: 12px; color: #374151; font-size: 13px; font-weight: 900; }
+    .store-icon {
+      width: 74px;
+      height: 74px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: white;
+      box-shadow: 0 12px 28px rgba(15,23,42,.06);
+      transition: .2s ease;
+    }
+    .store-item:hover .store-icon { border-color: var(--blue); transform: translateY(-4px); }
+
+    .ticker {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 14px;
+      overflow: hidden;
+      background: white;
+      box-shadow: 0 14px 32px rgba(15,23,42,.05);
+    }
+    .ticker-track { display: flex; gap: 10px; min-width: max-content; animation: marquee 22s linear infinite; }
+    .ticker:hover .ticker-track { animation-play-state: paused; }
+    @keyframes marquee { to { transform: translateX(-50%); } }
+
+    .product-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    .product-card img { width: 100%; height: 260px; object-fit: cover; transition: transform .5s ease; }
+    .product-card:hover img { transform: scale(1.05); }
+    .product-card .body { padding: 20px; }
+
+    .booking {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      background: #f8fafc;
+      overflow: auto;
+      display: none;
+    }
+    .booking.is-open { display: block; }
+
+    @media (max-width: 1100px) {
+      .panel-grid, .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .store-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      body { padding-top: 72px; }
+      .hero { min-height: 680px; height: auto; padding-top: 96px; }
+      .search-bar { grid-template-columns: auto 1fr; border-radius: 24px; }
+      .search-button { grid-column: 1 / -1; width: 100%; }
+      .panel-top, .section-head, .cta-row { flex-direction: column; align-items: stretch; }
+      .panel-grid, .metric-grid, .product-grid { grid-template-columns: 1fr; }
+      .store-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .map-stage { min-height: 720px; }
+      .pin-card { left: 16px !important; right: 16px; width: auto; }
+    }
+  </style>
+</head>
+<body class="pt-24">
+  <header class="site-header glass px-4 py-4" id="siteHeader">
+    <div class="page-shell flex items-center justify-between gap-6">
+      <nav class="hidden xl:flex items-center gap-9" aria-label="주요 메뉴 왼쪽">
+        <a class="nav-link" href="#guide">Attraction</a>
+        <a class="nav-link" href="#stays">Stay</a>
+      </nav>
+      <a href="#" aria-label="Trip Supporters 홈" class="shrink-0">
+        <img src="https://i.imgur.com/3QLi8HW.jpeg" alt="Trip Supporters" class="h-10 lg:h-12 object-contain">
+      </a>
+      <div class="flex items-center gap-6">
+        <nav class="hidden xl:flex items-center gap-9" aria-label="주요 메뉴 오른쪽">
+          <a class="nav-link" href="#tours">Tour</a>
+          <a class="nav-link" href="#store">Usim</a>
+        </nav>
+        <div class="flex items-center gap-2 border-l border-gray-200 pl-5">
+          <button class="focus-ring w-10 h-10 rounded-full hover:bg-blue-50 hover:text-blue-600" aria-label="언어 변경"><i class="fas fa-globe"></i></button>
+          <button class="focus-ring w-10 h-10 rounded-full hover:bg-rose-50 hover:text-rose-600" aria-label="찜 목록"><i class="far fa-heart"></i></button>
+          <button class="focus-ring w-10 h-10 rounded-full hover:bg-gray-100" aria-label="마이페이지"><i class="fas fa-user-circle text-xl"></i></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <iframe src="https://www.youtube.com/embed/L9S3yXa7Jmw?autoplay=1&mute=1&loop=1&playlist=L9S3yXa7Jmw&controls=0&showinfo=0&rel=0&modestbranding=1" title="Korea travel background video" allow="autoplay; encrypted-media"></iframe>
+    <div class="hero-content">
+      <p class="eyebrow text-blue-200">Premium Intelligence Travel System</p>
+      <h1 class="hero-title mt-5">Essential<br><span class="italic text-blue-100">KOREA</span></h1>
+      <p class="hero-copy">외국인 여행객의 취향, 일정, 예산, 실시간 트렌드를 결합해 한국 여행 견적과 동선을 빠르게 설계합니다.</p>
+      <form class="search-bar" onsubmit="event.preventDefault();">
+        <i class="fas fa-search text-2xl text-blue-600 pl-4" aria-hidden="true"></i>
+        <label class="sr-only" for="heroSearch">여행 트렌드 검색</label>
+        <input id="heroSearch" class="focus-ring" type="search" placeholder="함께하고 싶은 한국 트렌드를 입력하세요">
+        <button class="search-button focus-ring" type="submit">SEARCH</button>
+      </form>
+      <div class="mt-6 flex flex-wrap justify-center gap-3 text-sm font-extrabold text-white/80">
+        <button class="hover:text-blue-200">#seoul spring festa</button>
+        <button class="hover:text-blue-200">#bts</button>
+        <button class="hover:text-blue-200">#lotteworld</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="page-shell">
+    <section class="command-panel" aria-labelledby="gipsTitle">
+      <div class="panel-top">
+        <div>
+          <p class="eyebrow">GIPS 2.0</p>
+          <h2 id="gipsTitle" class="text-2xl lg:text-4xl font-black mt-2">Smart Travel Filter</h2>
+        </div>
+        <button id="filterToggle" class="focus-ring inline-flex items-center justify-center gap-3 rounded-full bg-blue-50 px-5 py-3 text-sm font-black text-blue-700 hover:bg-blue-600 hover:text-white" type="button" aria-expanded="true">
+          상세 필터 접기 <i class="fas fa-chevron-up"></i>
+        </button>
+      </div>
+      <div id="filterContent">
+        <div class="panel-grid">
+          <div class="field">
+            <label for="region">Region</label>
+            <select id="region" class="focus-ring">
+              <option>서울특별시</option><option>부산광역시</option><option>인천광역시</option><option>경기도</option><option>강원특별자치도</option><option>제주특별자치도</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="travelers">Travelers</label>
+            <select id="travelers" class="focus-ring">
+              <option>2명</option><option>4명</option><option>8명</option><option>12명</option><option>20명</option><option>30명</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="duration">Duration</label>
+            <input id="duration" class="focus-ring" type="text" placeholder="3박 4일">
+          </div>
+          <div class="field">
+            <label for="guide">Guide</label>
+            <select id="guide" class="focus-ring">
+              <option>영어</option><option>중국어</option><option>일본어</option><option>스페인어</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="hotel">Hotel Grade</label>
+            <select id="hotel" class="focus-ring">
+              <option>5성급</option><option>4성급</option><option>3성급</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="dining">Dining</label>
+            <select id="dining" class="focus-ring">
+              <option>일반식</option><option>베지테리언</option><option>할랄식</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="style">Tour Style</label>
+            <select id="style" class="focus-ring">
+              <option>관광+체험형</option><option>관광형</option><option>체험형</option><option>쇼핑형</option>
+            </select>
+          </div>
+
+          
+<div class="field bg-white p-8 rounded-3xl shadow-[0_10px_30px_rgba(0,0,0,0.05)] border border-slate-100">
+  <div class="flex items-center justify-between mb-8">
+    <div>
+      <p class="text-[10px] font-black text-indigo-500 uppercase tracking-[0.2em] mb-1">Personalized Cloud</p>
+      <h3 class="text-xl font-black text-slate-800 tracking-tighter">YOUR TRENDY <span class="text-indigo-600 font-light">SYSTEM</span></h3>
+    </div>
+    <div class="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-full">
+      <span class="relative flex h-2 w-2">
+        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+        <span class="relative inline-flex rounded-full h-2 w-2 bg-indigo-500"></span>
+      </span>
+      <span class="text-[10px] font-bold text-slate-500 uppercase">Analyzing Now</span>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center justify-center gap-4">
+    
+    <label class="relative cursor-pointer group">
+      <input type="checkbox" class="peer sr-only" checked>
+      <div class="flex items-center gap-3 px-8 py-4 bg-white border-2 border-purple-100 rounded-full text-purple-600 transition-all duration-300 peer-checked:bg-purple-600 peer-checked:text-white peer-checked:border-purple-600 peer-checked:shadow-xl peer-checked:shadow-purple-200 group-hover:scale-110">
+        <i class="fas fa-bolt text-sm animate-pulse"></i>
+        <span class="text-lg font-black tracking-widest">BTS</span>
+      </div>
+    </label>
+
+    <label class="relative cursor-pointer group">
+      <input type="checkbox" class="peer sr-only">
+      <div class="flex items-center gap-2 px-6 py-3 bg-white border-2 border-orange-100 rounded-full text-orange-600 transition-all duration-300 peer-checked:bg-orange-500 peer-checked:text-white peer-checked:border-orange-500 group-hover:scale-105">
+        <i class="fas fa-utensils text-xs"></i>
+        <span class="font-bold">성시경맛집</span>
+      </div>
+    </label>
+
+    <label class="relative cursor-pointer group">
+      <input type="checkbox" class="peer sr-only" checked>
+      <div class="flex items-center gap-2 px-6 py-3 bg-white border-2 border-blue-100 rounded-full text-blue-600 transition-all duration-300 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 group-hover:scale-105">
+        <i class="fas fa-child text-xs"></i>
+        <span class="font-bold">가족여행</span>
+      </div>
+    </label>
+
+    <label class="relative cursor-pointer group">
+      <input type="checkbox" class="peer sr-only">
+      <div class="flex items-center gap-2 px-5 py-2.5 bg-white border-2 border-emerald-100 rounded-full text-emerald-600 transition-all duration-300 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 group-hover:scale-105">
+        <i class="fas fa-temple text-xs"></i>
+        <span class="font-bold text-sm">경복궁</span>
+      </div>
+    </label>
+
+  </div>
+</div>
+
+          
+          <div class="field lg:col-span-4">
+            <label>Inclusions</label>
+            <div class="chip-row">
+              <label class="chip"><input type="checkbox" checked><span><i class="fas fa-th-large mr-1"></i> 전체</label>
+              <label class="chip"><input type="checkbox" checked><span><i class="fas fa-bed"></i> 숙박</span></label>
+              <label class="chip"><input type="checkbox" checked><span><i class="fas fa-user-tie"></i> 가이드</span></label>
+              <label class="chip"><input type="checkbox"><span><i class="fas fa-car"></i> 차량</span></label>
+              <label class="chip"><input type="checkbox"><span><i class="fas fa-flag"></i> 관광지</span></label>
+              <label class="chip"><input type="checkbox"><span><i class="fas fa-utensils"></i> 식사</span></label>
+              <label class="chip"><input type="checkbox"><span><i class="fas fa-ticket"></i> 축제/티켓</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="cta-row">
+          <input class="trend-input focus-ring" type="text" value="#국립중앙박물관 #창덕궁달빛축제 #판교맛집" aria-label="트렌딩 키워드">
+          <button class="primary-cta focus-ring" type="button" onclick="location.href='https://es-d-7135800020260425-019db8d2-4bd6-7543-9953-c99d5455746d.codepen.dev/'">
+            GIPS 2.0 견적 및 AI 일정 생성 <i class="fas fa-wand-magic-sparkles ml-2"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-space metric-grid">
+      <article class="card p-8 bg-slate-950 text-white">
+        <div class="flex justify-between items-center"><p class="eyebrow text-blue-300">Weather & Exchange</p><i class="fas fa-cloud-sun text-3xl text-emerald-300"></i></div>
+        <p class="mt-10 text-6xl font-black">16.5<span class="text-2xl text-slate-400">°C</span></p>
+        <div class="mt-10 border-t border-white/10 pt-6">
+          <p class="text-xs font-black text-slate-500 uppercase">USD Exchange</p>
+          <p class="mt-2 text-3xl font-black italic">1,345.50</p>
+        </div>
+      </article>
+      <article class="card p-8">
+        <h3 class="text-xl font-black mb-7">인기 핫플레이스 <span class="ml-2 rounded bg-red-50 px-2 py-1 text-[10px] text-red-600">LIVE</span></h3>
+        <ol class="rank-list space-y-5">
+          <li><span class="flex items-center gap-3"><span class="rank top">1</span>경복궁</span><span class="text-red-500 text-sm">▲ 4</span></li>
+          <li><span class="flex items-center gap-3"><span class="rank top">2</span>전쟁기념관</span><span class="text-red-500 text-sm">▲ 8</span></li>
+          <li><span class="flex items-center gap-3"><span class="rank">3</span>성수팝업</span><span class="text-blue-500 text-sm">▼ 2</span></li>
+          <li><span class="flex items-center gap-3"><span class="rank">4</span>국립중앙박물관</span><span class="text-red-500 text-sm">▲ 1</span></li>
+        </ol>
+      </article>
+      <article class="card p-8 bg-gray-50">
+        <h3 class="text-xl font-black mb-7">셀럽 추천 맛집 <i class="fas fa-utensils text-blue-600 ml-2"></i></h3>
+        <ol class="rank-list space-y-5">
+          <li><span class="flex items-center gap-3"><span class="rank top">1</span>소곤</span><span class="text-red-500 text-sm">▲ 4</span></li>
+          <li><span class="flex items-center gap-3"><span class="rank">2</span>전주집</span><span class="text-gray-400 text-sm">-</span></li>
+          <li><span class="flex items-center gap-3"><span class="rank">3</span>우미마토</span><span class="text-gray-400 text-sm">▼ 1</span></li>
+          <li><span class="flex items-center gap-3"><span class="rank">4</span>김치옥</span><span class="text-red-500 text-sm">▲ 2</span></li>
+        </ol>
+      </article>
+      <article class="card p-8">
+        <h3 class="text-xl font-black mb-7 text-orange-600">인기 축제 <i class="fas fa-fire ml-1"></i></h3>
+        <ol class="rank-list space-y-5">
+          <li><span class="flex items-center gap-3"><span class="rank top">1</span>서울국제정원박람회</span><span class="text-red-500 text-sm">▲ 4</span></li>
+          <li><span class="flex items-center gap-3"><span class="rank">2</span>종묘대제</span><span class="text-red-500 text-sm">▲ 5</span></li>
+          <li><span class="flex items-center gap-3"><span class="rank">3</span>서울서커스페스타</span><span class="text-red-500 text-sm">▲ 3</span></li>
+          <li><span class="flex items-center gap-3"><span class="rank">4</span>연등회</span><span class="text-red-500 text-sm">▲ 3</span></li>
+        </ol>
+      </article>
+    </section>
+
+<section id="guide" class="section-space">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow text-red-600">Premium Selection</p>
+      <h2 class="section-title mt-3">SEOUL <span class="font-light text-gray-400">Celeb Guide</span></h2>
+    </div>
+    <div class="filter-pills" aria-label="지도 필터">
+      <button class="active" type="button"><i class="fas fa-check-circle mr-1"></i> Trip Supporters</button>
+      <button type="button"><i class="fas fa-star text-yellow-400 mr-1"></i> 미슐랭</button>
+      <button type="button"><i class="fas fa-ribbon text-blue-500 mr-1"></i> 블루리본</button>
+      <button type="button"><i class="fas fa-store text-purple-500 mr-1"></i> 팝업스토어</button>
+      <button type="button"><i class="fas fa-skating text-blue-500 mr-1"></i> 액티비티</button>
+      <button type="button"><i class="fas fa-subway text-gray-600 mr-1"></i> 지하철역</button>
+    </div>
+  </div>
+
+  <div class="map-stage" style="position: relative; background: #f8f9fa; min-height: 500px;">
+    <div class="my-location" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 10;">
+      <div class="ping" style="position: absolute; width: 20px; height: 20px; background: rgba(59, 130, 246, 0.5); border-radius: 50%; animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;"></div>
+      <div class="dot" style="position: relative; width: 12px; height: 12px; background: #3b82f6; border: 2px solid white; border-radius: 50%; shadow: 0 0 5px rgba(0,0,0,0.3);"></div>
+      <span style="position: absolute; top: 15px; left: -20px; font-size: 11px; font-weight: bold; color: #3b82f6; white-space: nowrap;">내 위치</span>
+    </div>
+
+    <button class="pin bg-red-600" style="top:45%;left:58%" data-pin="pin1" aria-label="라연 정보 열기"><i class="fas fa-utensils"></i></button>
+    <div class="pin-card" id="pin1" style="top:53%;left:58%"><p class="eyebrow text-red-600">Michelin 3 Star</p><h4 class="mt-2 text-lg font-black">라연</h4><p class="mt-2 text-sm text-gray-500">전통 한식의 정수를 보여주는 공간</p><button class="mt-4 text-sm font-black text-blue-600">예약하기</button></div>
+
+    <button class="pin bg-gray-950" style="top:32%;left:42%" data-pin="pin2" aria-label="광화문 미진 정보 열기"><i class="fas fa-user-check"></i></button>
+    <div class="pin-card" id="pin2" style="top:40%;left:42%"><p class="eyebrow text-gray-500">Celeb Pick</p><h4 class="mt-2 text-lg font-black">광화문 미진</h4><p class="mt-2 text-sm text-gray-500">방송 추천 냉메밀 명가</p><button class="mt-4 text-sm font-black text-blue-600">상세보기</button></div>
+
+    <button class="pin bg-blue-600" style="top:60%;left:45%" data-pin="pin3" aria-label="진주회관 정보 열기"><i class="fas fa-check-circle"></i></button>
+    <div class="pin-card" id="pin3" style="top:68%;left:45%"><p class="eyebrow">TS Verified</p><h4 class="mt-2 text-lg font-black">진주회관</h4><p class="mt-2 text-sm text-gray-500">트립서포터즈 단독 할인 제휴</p><button class="mt-4 text-sm font-black text-blue-600">쿠폰받기</button></div>
+
+    <button class="pin bg-blue-500" style="top:70%;left:65%" data-pin="pin-act" aria-label="액티비티 정보 열기"><i class="fas fa-skating"></i></button>
+    <div class="pin-card" id="pin-act" style="top:78%;left:65%"><p class="eyebrow text-blue-500">Activity</p><h4 class="mt-2 text-lg font-black">한강 카약 체험</h4><p class="mt-2 text-sm text-gray-500">도심 속에서 즐기는 수상 레저</p><button class="mt-4 text-sm font-black text-blue-600">예약하기</button></div>
+
+    <button class="pin bg-gray-600" style="top:25%;left:35%" data-pin="pin-sub" aria-label="지하철역 정보 열기"><i class="fas fa-subway"></i></button>
+    <div class="pin-card" id="pin-sub" style="top:33%;left:35%"><p class="eyebrow text-gray-600">Subway Station</p><h4 class="mt-2 text-lg font-black">광화문역</h4><p class="mt-2 text-sm text-gray-500">5호선 | 도보 3분 거리</p><button class="mt-4 text-sm font-black text-gray-600">출구정보</button></div>
+
+    <button class="pin bg-purple-600" style="top:20%;left:65%" data-pin="pin4" aria-label="K-푸드 페스타 정보 열기"><i class="fas fa-store"></i></button>
+    <div class="pin-card" id="pin4" style="top:28%;left:65%"><p class="eyebrow text-purple-600">Pop-up Store</p><h4 class="mt-2 text-lg font-black">K-푸드 페스타</h4><p class="mt-2 text-sm text-gray-500">명동 기간 한정 이벤트</p><button class="mt-4 text-sm font-black text-purple-600">위치보기</button></div>
+  </div>
+</section>
+
+<style>
+@keyframes ping {
+  75%, 100% {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+</style>
+
+    <section id="store" class="section-space card p-8 lg:p-12">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow text-emerald-600">Content Store</p>
+          <h2 class="mt-2 text-3xl font-black">컨텐츠 스토어</h2>
+        </div>
+      </div>
+      <div class="store-grid">
+        <button class="store-item" type="button"><span class="store-icon"><i class="fas fa-fire text-2xl text-rose-500"></i></span>인기 컨텐츠</button>
+        <button class="store-item" type="button" id="openBooking"><span class="store-icon"><i class="fas fa-bowl-food text-2xl text-orange-500"></i></span>음식배달</button>
+        <button class="store-item" type="button"><span class="store-icon"><i class="fas fa-train text-2xl text-blue-600"></i></span>KTX 예매</button>
+        <button class="store-item" type="button"><span class="store-icon"><i class="fas fa-taxi text-2xl text-yellow-500"></i></span>택시예약</button>
+        <button class="store-item" type="button"><span class="store-icon"><i class="fas fa-hotel text-2xl text-indigo-500"></i></span>호텔예약</button>
+        <button class="store-item" type="button"><span class="store-icon"><i class="fas fa-baby-carriage text-2xl text-emerald-500"></i></span>유모차대여</button>
+        <button class="store-item" type="button"><span class="store-icon"><i class="fas fa-ticket text-2xl text-purple-500"></i></span>테마파크</button>
+        <button class="store-item" type="button"><span class="store-icon"><i class="fas fa-music text-2xl text-pink-500"></i></span>K-POP</button>
+      </div>
+    </section>
+
+    <section class="section-space ticker" aria-label="핫 이슈">
+      <strong class="shrink-0 rounded-full bg-gradient-to-r from-rose-500 to-orange-400 px-4 py-2 text-sm font-black text-white">HOT ISSUE</strong>
+      <div class="overflow-hidden">
+        <div class="ticker-track">
+          <button class="rounded-full bg-gray-50 px-4 py-2 text-sm font-black hover:bg-blue-50 hover:text-blue-600" data-youtube="아이스버킷챌린지">#아이스버킷챌린지</button>
+          <button class="rounded-full bg-gray-50 px-4 py-2 text-sm font-black hover:bg-blue-50 hover:text-blue-600" data-youtube="러닝삼겹살">#러닝삼겹살</button>
+          <button class="rounded-full bg-gray-50 px-4 py-2 text-sm font-black hover:bg-blue-50 hover:text-blue-600" data-youtube="동양염전">#동양염전</button>
+          <button class="rounded-full bg-gray-50 px-4 py-2 text-sm font-black hover:bg-blue-50 hover:text-blue-600" data-youtube="두바이쫀득쿠키">#두바이쫀득쿠키</button>
+          <button class="rounded-full bg-gray-50 px-4 py-2 text-sm font-black hover:bg-blue-50 hover:text-blue-600" data-youtube="외국인심부름">#외국인심부름</button>
+          <button class="rounded-full bg-gray-50 px-4 py-2 text-sm font-black hover:bg-blue-50 hover:text-blue-600" data-youtube="아이스버킷챌린지">#아이스버킷챌린지</button>
+          <button class="rounded-full bg-gray-50 px-4 py-2 text-sm font-black hover:bg-blue-50 hover:text-blue-600" data-youtube="러닝삼겹살">#러닝삼겹살</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-space rounded-[28px] overflow-hidden relative min-h-[420px] grid place-items-center text-center text-white bg-slate-950">
+      <iframe class="absolute inset-0 h-full w-full scale-150 opacity-50 pointer-events-none" src="https://www.youtube.com/embed/6ZAEYpEG5mQ?autoplay=1&mute=1&loop=1&playlist=6ZAEYpEG5mQ&controls=0&showinfo=0&rel=0&modestbranding=1" title="Promotion background video" allow="autoplay; encrypted-media"></iframe>
+      <div class="absolute inset-0 bg-black/45"></div>
+      <div class="relative z-10 px-6">
+        <p class="eyebrow text-blue-200">Limited Campaign</p>
+        <h2 class="mt-4 text-4xl lg:text-6xl font-black">K-Travel Benefits</h2>
+        <button class="focus-ring mt-8 rounded-full bg-white px-8 py-4 text-sm font-black uppercase tracking-widest text-slate-950 hover:bg-blue-600 hover:text-white">이벤트 바로가기</button>
+      </div>
+    </section>
+
+    <section id="tours" class="section-space">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Curated Experience</p>
+          <h2 class="section-title mt-2">Premium Theme Tours</h2>
+        </div>
+        <a class="font-black text-blue-600" href="#">VIEW ALL</a>
+      </div>
+      <div class="product-grid">
+        <article class="card product-card"><div class="overflow-hidden"><img src="https://images.unsplash.com/photo-1602479185195-32f5cd203559?auto=format&fit=crop&w=900&q=80" alt="창덕궁 야간 전경"></div><div class="body"><p class="eyebrow text-gray-400">Seoul, Jongno</p><h3 class="mt-2 min-h-14 text-xl font-black">창덕궁 달빛 기행 및 야간 투어</h3><p class="mt-5"><span class="text-2xl font-black text-emerald-500">30%</span> <span class="text-2xl font-black text-blue-600">₩95,900</span></p></div></article>
+        <article class="card product-card"><div class="overflow-hidden"><img src="https://cdn.pixabay.com/photo/2022/01/03/05/45/sunset-6911736_1280.jpg" alt="강릉 일출 바다"></div><div class="body"><p class="eyebrow text-gray-400">Gangneung</p><h3 class="mt-2 min-h-14 text-xl font-black">경포대 일출 및 로컬 투어</h3><p class="mt-5"><span class="text-2xl font-black text-emerald-500">15%</span> <span class="text-2xl font-black text-blue-600">₩83,300</span></p></div></article>
+        <article class="card product-card"><div class="overflow-hidden"><img src="https://cdn.pixabay.com/photo/2023/07/12/18/20/boat-8123031_1280.jpg" alt="부산 요트 투어"></div><div class="body"><p class="eyebrow text-gray-400">Busan</p><h3 class="mt-2 min-h-14 text-xl font-black">해운대 요트 투어 및 야경 감상</h3><p class="mt-5"><span class="text-2xl font-black text-emerald-500">20%</span> <span class="text-2xl font-black text-blue-600">₩96,000</span></p></div></article>
+      </div>
+    </section>
+
+    <section id="stays" class="section-space">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Best Value</p>
+          <h2 class="section-title mt-2">Special Price Stays</h2>
+        </div>
+        <a class="font-black text-blue-600" href="#">VIEW ALL</a>
+      </div>
+      <div class="product-grid">
+        <article class="card product-card"><div class="overflow-hidden"><img src="https://cdn.pixabay.com/photo/2015/09/30/10/02/batumi-965188_1280.jpg" alt="호텔 외관"></div><div class="body"><p class="eyebrow text-gray-400">Seoul</p><h3 class="mt-2 min-h-14 text-xl font-black">힐튼호텔</h3><p class="mt-5"><span class="text-2xl font-black text-emerald-500">10%</span> <span class="text-2xl font-black text-blue-600">₩195,900</span></p></div></article>
+        <article class="card product-card"><div class="overflow-hidden"><img src="https://cdn.pixabay.com/photo/2020/08/21/16/20/hotel-5506560_1280.jpg" alt="호텔 객실"></div><div class="body"><p class="eyebrow text-gray-400">Gangneung</p><h3 class="mt-2 min-h-14 text-xl font-black">이비스 호텔</h3><p class="mt-5"><span class="text-2xl font-black text-emerald-500">15%</span> <span class="text-2xl font-black text-blue-600">₩83,300</span></p></div></article>
+        <article class="card product-card"><div class="overflow-hidden"><img src="https://cdn.pixabay.com/photo/2016/08/27/13/22/dubai-1624154_1280.jpg" alt="럭셔리 호텔 수영장"></div><div class="body"><p class="eyebrow text-gray-400">Seoul</p><h3 class="mt-2 min-h-14 text-xl font-black">쉐라톤호텔</h3><p class="mt-5"><span class="text-2xl font-black text-emerald-500">20%</span> <span class="text-2xl font-black text-blue-600">₩296,000</span></p></div></article>
+      </div>
+    </section>
+
+    <section class="section-space rounded-[28px] border border-blue-100 bg-blue-50 p-8 lg:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+      <div>
+        <p class="eyebrow">Essential Care</p>
+        <h2 class="mt-3 text-3xl font-black">HOGANBO Wellness Benefit</h2>
+        <p class="mt-3 text-sm font-bold uppercase tracking-widest text-slate-500">Premium wellness for global travelers</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="rounded-full bg-slate-950 px-5 py-2 text-[10px] font-black uppercase tracking-widest text-white">AD | 01 / 04</span>
+        <button class="focus-ring grid h-10 w-10 place-items-center rounded-full border border-slate-200 bg-white"><i class="fas fa-chevron-left text-slate-500"></i></button>
+        <button class="focus-ring grid h-10 w-10 place-items-center rounded-full border border-slate-200 bg-white"><i class="fas fa-chevron-right text-slate-500"></i></button>
+      </div>
+    </section>
+  </main>
+
+  <aside class="booking" id="booking" aria-hidden="true">
+    <header class="sticky top-0 z-10 border-b border-gray-200 bg-white">
+      <div class="mx-auto flex h-16 max-w-4xl items-center justify-between px-4">
+        <button id="closeBooking" class="focus-ring grid h-10 w-10 place-items-center rounded-full hover:bg-gray-100" type="button" aria-label="예약 닫기"><i class="fas fa-chevron-left"></i></button>
+        <h2 class="text-lg font-black">예약하기</h2>
+        <button class="focus-ring grid h-10 w-10 place-items-center rounded-full hover:bg-gray-100" type="button" aria-label="공유하기"><i class="fas fa-share-alt"></i></button>
+      </div>
+    </header>
+    <div class="mx-auto min-h-screen max-w-4xl bg-white shadow-xl">
+      <img class="h-72 w-full object-cover" src="https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1200&q=80" alt="먹거리 투어">
+      <section class="p-6 lg:p-10">
+        <p class="font-black text-blue-600">서울/명동 ★ 4.8</p>
+        <h3 class="mt-3 text-3xl font-black">프리미엄 먹거리 투어 & 배달 서비스</h3>
+        <p class="mt-4 text-gray-500 font-semibold leading-7">현지 인기 메뉴와 여행객 동선을 결합한 빠른 예약형 콘텐츠입니다.</p>
+        <p class="mt-8"><span class="text-4xl font-black text-red-500">₩45,000</span> <span class="text-gray-400 line-through">₩60,000</span></p>
+        <div class="mt-10">
+          <p class="mb-3 text-sm font-black">날짜 선택</p>
+          <button class="focus-ring h-20 w-20 rounded-2xl border-2 border-blue-600 bg-blue-50 text-xl font-black text-blue-600" type="button">27</button>
+        </div>
+      </section>
+    </div>
+    <footer class="sticky bottom-0 border-t bg-white p-5 shadow-[0_-10px_24px_rgba(15,23,42,.08)]">
+      <div class="mx-auto flex max-w-4xl items-center justify-between gap-4">
+        <div><p class="text-xs font-black text-gray-400">Total</p><p class="text-2xl font-black text-blue-600">₩45,000</p></div>
+        <button class="focus-ring rounded-2xl bg-blue-600 px-8 py-4 font-black text-white" type="button">예약 진행하기</button>
+      </div>
+    </footer>
+  </aside>
+
+  <footer class="mt-32 bg-slate-950 px-4 py-16 text-gray-400">
+    <div class="page-shell flex flex-col lg:flex-row justify-between gap-10">
+      <div>
+        <h2 class="text-3xl font-black uppercase italic text-white">Trip Supporters</h2>
+        <div class="mt-6 flex flex-wrap gap-x-8 gap-y-3 text-sm">
+          <p><strong class="mr-2 text-white/30">CORP</strong>(주)트립서포터즈</p>
+          <p><strong class="mr-2 text-white/30">CEO</strong>엄찬용</p>
+          <p><strong class="mr-2 text-white/30">ADDR</strong>서울특별시 공항대로 103, 마곡엠밸리 9단지 604-606호</p>
+        </div>
+        <p class="mt-6 text-xl font-black text-white"><span class="mr-3 rounded bg-white/10 px-2 py-1 text-[10px] text-gray-400">CS CENTER</span>02-6736-5532</p>
+      </div>
+      <div class="flex flex-col items-start lg:items-end gap-6">
+        <div class="flex gap-3">
+          <a class="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-white hover:bg-blue-600" href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+          <a class="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-white hover:bg-red-600" href="#" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
+          <a class="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-white hover:bg-blue-700" href="#" aria-label="Facebook"><i class="fab fa-facebook"></i></a>
+          <a class="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-white hover:bg-emerald-500" href="#" aria-label="Line"><i class="fab fa-line"></i></a>
+        </div>
+        <p class="text-[10px] font-black uppercase tracking-widest text-white/25">© 2026 TRIPSUPPORTERS. ALL RIGHTS RESERVED.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const header = document.getElementById("siteHeader");
+    const filterToggle = document.getElementById("filterToggle");
+    const filterContent = document.getElementById("filterContent");
+    const booking = document.getElementById("booking");
+
+    window.addEventListener("scroll", () => {
+      header.classList.toggle("is-scrolled", window.scrollY > 24);
+    });
+
+    filterToggle.addEventListener("click", () => {
+      const isOpen = !filterContent.hidden;
+      filterContent.hidden = isOpen;
+      filterToggle.setAttribute("aria-expanded", String(!isOpen));
+      filterToggle.innerHTML = isOpen
+        ? '상세 필터 열기 <i class="fas fa-chevron-down"></i>'
+        : '상세 필터 접기 <i class="fas fa-chevron-up"></i>';
+    });
+
+    document.querySelectorAll("[data-pin]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const id = button.dataset.pin;
+        document.querySelectorAll(".pin-card").forEach((card) => {
+          card.classList.toggle("is-open", card.id === id && !card.classList.contains("is-open"));
+        });
+      });
+    });
+
+    document.querySelectorAll("[data-youtube]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const keyword = encodeURIComponent(button.dataset.youtube);
+        window.open(`https://www.youtube.com/results?search_query=${keyword}`, "_blank", "noopener");
+      });
+    });
+
+    document.getElementById("openBooking").addEventListener("click", () => {
+      booking.classList.add("is-open");
+      booking.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+    });
+
+    document.getElementById("closeBooking").addEventListener("click", () => {
+      booking.classList.remove("is-open");
+      booking.setAttribute("aria-hidden", "true");
+      document.body.style.overflow = "";
+    });
+  </script>
+</body>
+</html>
